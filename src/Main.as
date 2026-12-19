@@ -10,7 +10,7 @@ bool Setting_isEnabled = true;
 bool Setting_colorOverride = false;
 
 [Setting color category="General" name="Color"]
-vec3 Setting_color = vec3(1.0, 1.0, 1.0);
+vec3 Setting_color = vec3(1.0f);
 
 [Setting category="General" name="Hide text if interface is hidden"]
 bool Setting_hideInterface = false;
@@ -48,7 +48,7 @@ class ColorVis {
     bool doOverride;
 
     ColorVis() {
-        m_color = vec3(255, 255, 255);
+        m_color = vec3(255.0f);
     }
 
     vec3 color {
@@ -245,7 +245,7 @@ void SetupHook() {
 }
 
 float ToRGBFloat(const float&in value) {
-    return value * 255.0;
+    return value * 255.0f;
 }
 
 void UpdateDossard(uint64 rdx) {
