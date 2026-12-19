@@ -3,10 +3,6 @@ const uint64 TRIGRAM_OFFSET = DOSSARD_OFFSET + 0x2;  // The letters
 const uint64 COLOR_OFFSET   = DOSSARD_OFFSET + 0x8;
 const string HOOK_PATTERN   = "f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1";
 
-Dev::HookInfo@ g_DossardHookInfo;
-string         g_localDossardText;
-DossardVis@    g_playerDossard;
-
 [Setting category="General" name="IsEnabled"]
 bool Setting_isEnabled = true;
 
@@ -42,6 +38,10 @@ bool Setting_hideOpponents = false;
 
 [Setting category="Opponents" name="Hide text if interface is hidden"]
 bool Setting_hideOpponentsOnInterface = false;
+
+Dev::HookInfo@ g_DossardHookInfo;
+string         g_localDossardText;
+DossardVis@    g_playerDossard;
 
 class ColorVis {
     private vec3 m_color;
