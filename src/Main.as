@@ -41,52 +41,8 @@ bool Setting_hideOpponentsOnInterface = false;
 
 Dev::HookInfo@ g_DossardHookInfo;
 string         g_localDossardText;
-DossardVis     g_playerDossard;
-
-class ColorVis {
-    vec3 color;
-    bool doOverride;
-
-    ColorVis() {
-        color = vec3(255.0f);
-    }
-
-    void Update(uint64 colorPtr) {
-        if (!this.doOverride) {
-            return;
-        }
-        Dev::Write(colorPtr, uint8(color.x));
-        Dev::Write(colorPtr + 0x1, uint8(color.y));
-        Dev::Write(colorPtr + 0x2, uint8(color.z));
-    }
-}
-
-class DossardVis {
-    TextVis@ trigramVis;
-    TextVis@ numberVis;
-    ColorVis@ colorVis;
-
-    DossardVis() {
-        @trigramVis = TextVis(3);
-        @numberVis = TextVis(2);
-        @colorVis = ColorVis();
-
-        UpdateSettings();
-    }
-
-    void UpdateSettings() {
-        trigramVis.UpdateValues(Setting_triText, Setting_triHidden, Setting_triOverride);
-        numberVis.UpdateValues(Setting_numText, Setting_numHidden, Setting_numOverride);
-        colorVis.color = Setting_color * 255.0f;
-        colorVis.doOverride = Setting_colorOverride;
-    }
-
-    void Update(uint64 rdx) {
-        trigramVis.Update(rdx + TRIGRAM_OFFSET);
-        numberVis.Update(rdx + DOSSARD_OFFSET);
-        colorVis.Update(rdx + COLOR_OFFSET);
-    }
-}
+TextVis        numberVis(2);
+TextVis        trigramVis(3);
 
 class TextVis {
     string text;
@@ -105,35 +61,29 @@ class TextVis {
         this.doOverride = overrideText;
     }
 
-    string GetText() {
-        if (text.Length < m_length) {
-            return RightPad(text, m_length - text.Length);
-        }
-        if (text.Length > m_length) {
-            return text.SubStr(0, m_length);
-        }
-        return text;
-    }
-
     void Update(uint64 textPtr) {
-        bool hideText = this.hide || Setting_hideInterface && !UI::IsGameUIVisible();
-        if (hideText) {
+        if (this.hide || Setting_hideInterface && !UI::IsGameUIVisible()) {
             Dev::WriteCString(textPtr, RightPad("", m_length));
-            return;
-        }
-        if (this.doOverride) {
-            Dev::WriteCString(textPtr, GetText());
+        } else if (this.doOverride) {
+            if (text.Length < m_length) {
+                Dev::WriteCString(textPtr, RightPad(text, m_length - text.Length));
+            } else if (text.Length > m_length) {
+                Dev::WriteCString(textPtr, text.SubStr(0, m_length));
+            } else {
+                Dev::WriteCString(textPtr, text);
+            }
         }
     }
 }
 
 void Main() {
     uint64 hookPtr = Dev::FindPattern(HOOK_PATTERN);
-    if (hookPtr == 0) {
+    if (hookPtr == 0x0) {
         error("Failed to find pattern");
         return;
     }
-    @g_DossardHookInfo = Dev::Hook(hookPtr, 0, "UpdateDossard", Dev::PushRegisters::SSE);
+    @g_DossardHookInfo = Dev::Hook(hookPtr, 0x0, "UpdateDossard", Dev::PushRegisters::SSE);
+    OnSettingsChanged();
     auto app = cast<CTrackMania>(GetApp());
     auto network = cast<CTrackManiaNetwork>(app.Network);
     while (true) {
@@ -168,7 +118,8 @@ void OnDestroyed() {
 }
 
 void OnSettingsChanged() {
-    g_playerDossard.UpdateSettings();
+    trigramVis.UpdateValues(Setting_triText, Setting_triHidden, Setting_triOverride);
+    numberVis.UpdateValues(Setting_numText, Setting_numHidden, Setting_numOverride);
 }
 
 string RightPad(const string&in text, int length) {
@@ -183,8 +134,7 @@ void UpdateDossard(uint64 rdx) {  // rdx = CSceneVehicleVisState
     auto App = cast<CTrackMania>(GetApp());
     if (!Setting_isEnabled || App.ActiveMenus.Length > 0 || App.CurrentPlayground is null)
         return;
-    auto network = cast<CTrackManiaNetwork>(GetApp().Network);
-    string playerDossard = (!network.IsMultiInternet || !network.IsServer)
+    string playerDossard = (!App.Network.IsMultiInternet || !App.Network.IsServer)
         ? Dev::ReadCString(rdx + TRIGRAM_OFFSET, 3)
         : Dev::ReadCString(rdx + DOSSARD_OFFSET, 5)
     ;
@@ -194,5 +144,11 @@ void UpdateDossard(uint64 rdx) {  // rdx = CSceneVehicleVisState
         }
         return;
     }
-    g_playerDossard.Update(rdx);
+    trigramVis.Update(rdx + TRIGRAM_OFFSET);
+    numberVis.Update(rdx + DOSSARD_OFFSET);
+    if (Setting_colorOverride) {
+        Dev::Write(rdx + COLOR_OFFSET, uint8(Setting_color.x * 255.0f));
+        Dev::Write(rdx + COLOR_OFFSET + 0x1, uint8(Setting_color.y * 255.0f));
+        Dev::Write(rdx + COLOR_OFFSET + 0x2, uint8(Setting_color.z * 255.0f));
+    }
 }
