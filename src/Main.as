@@ -49,7 +49,7 @@ void PlayerDossardValidation() {
 
 class ColorVis {
     private vec3 m_color;
-    bool override;
+    bool doOverride;
 
     ColorVis() {
         m_color = vec3(255, 255, 255);
@@ -68,7 +68,7 @@ class ColorVis {
     }
 
     void Update(uint64 colorPtr) {
-        if (!this.override) {
+        if (!this.doOverride) {
             return;
         }
 
@@ -93,7 +93,7 @@ class DossardVis {
         trigramVis.UpdateValues(Setting_triText, Setting_triHidden, Setting_triOverride);
         numberVis.UpdateValues(Setting_numText, Setting_numHidden, Setting_numOverride);
         colorVis.color = Setting_color;
-        colorVis.override = Setting_colorOverride;
+        colorVis.doOverride = Setting_colorOverride;
     }
 
     void Update(uint64 rdx) {
@@ -107,7 +107,7 @@ class TextVis {
     string text;
     private int m_length;
     bool hide;
-    bool override;
+    bool doOverride;
 
     TextVis(int length) {
         text = "";
@@ -117,7 +117,7 @@ class TextVis {
     void UpdateValues(const string &in text, bool hide, bool overrideText) {
         this.text = text;
         this.hide = hide;
-        this.override = overrideText;
+        this.doOverride = overrideText;
     }
 
     string GetText() {
@@ -137,7 +137,7 @@ class TextVis {
             return;
         }
 
-        if (this.override) {
+        if (this.doOverride) {
             Dev::WriteCString(textPtr, GetText());
             return;
         }
