@@ -3,7 +3,7 @@ class ColorVis {
     bool override;
 
     ColorVis() {
-        m_color = vec3(255,255,255);
+        m_color = vec3(255, 255, 255);
     }
 
     vec3 color {
@@ -19,12 +19,12 @@ class ColorVis {
     }
 
     void Update(uint64 colorPtr) {
-        if(!this.override) {
+        if (!this.override) {
             return;
         }
-        
+
         Dev::Write(colorPtr, uint8(color.x));
-        Dev::Write(colorPtr+0x1, uint8(color.y));
-        Dev::Write(colorPtr+0x2, uint8(color.z));
+        Dev::Write(colorPtr + 0x1, uint8(color.y));
+        Dev::Write(colorPtr + 0x2, uint8(color.z));
     }
 }

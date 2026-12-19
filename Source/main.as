@@ -1,6 +1,5 @@
 DossardVis@ g_playerDossard;
-string g_localDossardText; 
-
+string g_localDossardText;
 
 void Main() {
     SetupDossard();
@@ -18,29 +17,32 @@ void OnSettingsChanged() {
 }
 
 void UpdateDossard(uint64 rdx) {
-    if(!Setting_isEnabled || IsNotPlaying()) return;
-    
+    if (!Setting_isEnabled || IsNotPlaying())
+        return;
+
     bool isOpponentDossard = !IsPlayerDossard(rdx);
-    
-    if(isOpponentDossard) {
+
+    if (isOpponentDossard) {
         UpdateOpponent(rdx); // rdx = CSceneVehicleVisState
         return;
     }
-    
+
     g_playerDossard.Update(rdx);
 }
 
 void PlayerDossardValidation() {
-    while(true) {
+    while (true) {
         auto scriptPlayer = GetScriptPlayer();
-        
-        if(scriptPlayer is null) {
+
+        if (scriptPlayer is null) {
             yield();
         }
 
-        g_localDossardText = IsSinglePlayer() 
-                                ? GetUserTrigram()
-                                : scriptPlayer.Dossard_Number + GetUserTrigram();
+        g_localDossardText = IsSinglePlayer()
+            ? GetUserTrigram()
+            : scriptPlayer.Dossard_Number + GetUserTrigram()
+        ;
+
         sleep(3);
     }
 }

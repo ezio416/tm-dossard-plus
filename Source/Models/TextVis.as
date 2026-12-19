@@ -16,10 +16,10 @@ class TextVis {
     }
 
     string GetText() {
-        if(text.Length < m_length) {
+        if (text.Length < m_length) {
             return RightPad(text, m_length - text.Length);
         }
-        if(text.Length > m_length) {
+        if (text.Length > m_length) {
             return text.SubStr(0, m_length);
         }
         return text;
@@ -27,12 +27,12 @@ class TextVis {
 
     void Update(uint64 textPtr) {
         bool hideText = this.hide || Setting_hideInterface && !UI::IsGameUIVisible();
-        if(hideText) {
+        if (hideText) {
             Dev::WriteCString(textPtr, EmptyStr(m_length));
             return;
         }
 
-        if(this.override) {
+        if (this.override) {
             Dev::WriteCString(textPtr, GetText());
             return;
         }
