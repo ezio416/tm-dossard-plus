@@ -55,7 +55,6 @@ class ColorVis {
         get const {
             return m_color;
         }
-
         set {
             m_color.x = ToRGBFloat(value.x);
             m_color.y = ToRGBFloat(value.y);
@@ -67,7 +66,6 @@ class ColorVis {
         if (!this.doOverride) {
             return;
         }
-
         Dev::Write(colorPtr, uint8(color.x));
         Dev::Write(colorPtr + 0x1, uint8(color.y));
         Dev::Write(colorPtr + 0x2, uint8(color.z));
@@ -132,10 +130,8 @@ class TextVis {
             Dev::WriteCString(textPtr, EmptyStr(m_length));
             return;
         }
-
         if (this.doOverride) {
             Dev::WriteCString(textPtr, GetText());
-            return;
         }
     }
 }
@@ -163,15 +159,11 @@ string EmptyStr(int length) {
 CSmScriptPlayer@ GetScriptPlayer() {
     auto app = cast<CTrackMania>(GetApp());
     auto currentPlayground = cast<CSmArenaClient>(app.CurrentPlayground);
-
     if (currentPlayground is null || currentPlayground.GameTerminals.Length <= 0)
         return null;
-
     auto csmPlayer = cast<CSmPlayer>(currentPlayground.GameTerminals[0].ControlledPlayer);
-
     if (csmPlayer is null)
         return null;
-
     return cast<CSmScriptPlayer>(csmPlayer.ScriptAPI);
 }
 
@@ -186,15 +178,12 @@ string GetUserTrigram() {
     auto app = cast<CTrackMania>(GetApp());
     auto userManagerScript = app.UserManagerScript;
     auto user = userManagerScript.Users[0];
-
     if (user is null)
         return "";
     auto trigram = user.Config.User_Trigram;
-
     if (trigram == "") {
         trigram = GetTrigramFromMenuManager();
     }
-
     return trigram;
 }
 
@@ -225,16 +214,13 @@ bool IsSinglePlayer() {
 void PlayerDossardValidation() {
     while (true) {
         auto scriptPlayer = GetScriptPlayer();
-
         if (scriptPlayer is null) {
             yield();
         }
-
         g_localDossardText = IsSinglePlayer()
             ? GetUserTrigram()
             : scriptPlayer.Dossard_Number + GetUserTrigram()
         ;
-
         sleep(3);
     }
 }
@@ -255,12 +241,10 @@ void SetupDossard() {
 void SetupHook() {
     // This hooks NSceneVehicleVis::ComputeSpeedKmhToDisplay
     uint64 hookPtr = Dev::FindPattern(HOOK_PATTERN);
-
     if (hookPtr == 0) {
         error("Failed to find pattern");
         return;
     }
-
     @g_DossardHookInfo = Dev::Hook(hookPtr, 0, "UpdateDossard", Dev::PushRegisters::SSE);
 }
 
@@ -271,23 +255,18 @@ float ToRGBFloat(const float&in value) {
 void UpdateDossard(uint64 rdx) {
     if (!Setting_isEnabled || IsNotPlaying())
         return;
-
     bool isOpponentDossard = !IsPlayerDossard(rdx);
-
     if (isOpponentDossard) {
         UpdateOpponent(rdx); // rdx = CSceneVehicleVisState
         return;
     }
-
     g_playerDossard.Update(rdx);
 }
 
 void UpdateOpponent(uint64 rdx) {
     bool hideOpponentInterface = Setting_hideOpponentsOnInterface && !UI::IsGameUIVisible();
     bool hideOpponentText = Setting_hideOpponents || hideOpponentInterface;
-
     if (hideOpponentText) {
         Dev::WriteCString(rdx + DOSSARD_OFFSET, EmptyStr(5));
     }
-    return;
 }
