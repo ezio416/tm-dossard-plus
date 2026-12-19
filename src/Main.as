@@ -41,7 +41,7 @@ bool Setting_hideOpponentsOnInterface = false;
 
 Dev::HookInfo@ g_DossardHookInfo;
 string         g_localDossardText;
-DossardVis@    g_playerDossard;
+DossardVis     g_playerDossard;
 
 class ColorVis {
     private vec3 m_color;
@@ -81,6 +81,8 @@ class DossardVis {
         @trigramVis = TextVis(3);
         @numberVis = TextVis(2);
         @colorVis = ColorVis();
+
+        UpdateSettings();
     }
 
     void UpdateSettings() {
@@ -137,7 +139,6 @@ class TextVis {
 }
 
 void Main() {
-    SetupDossard();
     SetupHook();
     startnew(PlayerDossardValidation);
 }
@@ -231,11 +232,6 @@ string RightPad(const string&in text, int length) {
         padding += " ";
     }
     return text + padding;
-}
-
-void SetupDossard() {
-    @g_playerDossard = DossardVis();
-    g_playerDossard.UpdateSettings();
 }
 
 void SetupHook() {
