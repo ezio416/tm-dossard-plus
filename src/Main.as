@@ -1,7 +1,7 @@
 const uint64 DOSSARD_OFFSET = Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset - 0xc;  // The numbers
 const uint64 TRIGRAM_OFFSET = DOSSARD_OFFSET + 0x2;  // The letters
 const uint64 COLOR_OFFSET   = DOSSARD_OFFSET + 0x8;
-const string HOOK_PATTERN   = "f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1";
+const string HOOK_PATTERN   = "f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1";  // NSceneVehicleVis::ComputeSpeedKmhToDisplay
 
 [Setting category="General" name="IsEnabled"]
 bool Setting_isEnabled = true;
@@ -9,7 +9,7 @@ bool Setting_isEnabled = true;
 [Setting category="General" name="Override color"]
 bool Setting_colorOverride = false;
 
-[Setting color category="General" name="Color"]
+[Setting category="General" name="Color" color]
 vec3 Setting_color = vec3(1.0f);
 
 [Setting category="General" name="Hide text if interface is hidden"]
@@ -44,22 +44,11 @@ string         g_localDossardText;
 DossardVis     g_playerDossard;
 
 class ColorVis {
-    private vec3 m_color;
+    vec3 color;
     bool doOverride;
 
     ColorVis() {
-        m_color = vec3(255.0f);
-    }
-
-    vec3 color {
-        get const {
-            return m_color;
-        }
-        set {
-            m_color.x = ToRGBFloat(value.x);
-            m_color.y = ToRGBFloat(value.y);
-            m_color.z = ToRGBFloat(value.z);
-        }
+        color = vec3(255.0f);
     }
 
     void Update(uint64 colorPtr) {
@@ -88,7 +77,7 @@ class DossardVis {
     void UpdateSettings() {
         trigramVis.UpdateValues(Setting_triText, Setting_triHidden, Setting_triOverride);
         numberVis.UpdateValues(Setting_numText, Setting_numHidden, Setting_numOverride);
-        colorVis.color = Setting_color;
+        colorVis.color = Setting_color * 255.0f;
         colorVis.doOverride = Setting_colorOverride;
     }
 
@@ -110,7 +99,7 @@ class TextVis {
         this.m_length = length;
     }
 
-    void UpdateValues(const string &in text, bool hide, bool overrideText) {
+    void UpdateValues(const string&in text, bool hide, bool overrideText) {
         this.text = text;
         this.hide = hide;
         this.doOverride = overrideText;
@@ -129,7 +118,7 @@ class TextVis {
     void Update(uint64 textPtr) {
         bool hideText = this.hide || Setting_hideInterface && !UI::IsGameUIVisible();
         if (hideText) {
-            Dev::WriteCString(textPtr, EmptyStr(m_length));
+            Dev::WriteCString(textPtr, RightPad("", m_length));
             return;
         }
         if (this.doOverride) {
@@ -139,91 +128,47 @@ class TextVis {
 }
 
 void Main() {
-    SetupHook();
-    startnew(PlayerDossardValidation);
+    uint64 hookPtr = Dev::FindPattern(HOOK_PATTERN);
+    if (hookPtr == 0) {
+        error("Failed to find pattern");
+        return;
+    }
+    @g_DossardHookInfo = Dev::Hook(hookPtr, 0, "UpdateDossard", Dev::PushRegisters::SSE);
+    auto app = cast<CTrackMania>(GetApp());
+    auto network = cast<CTrackManiaNetwork>(app.Network);
+    while (true) {
+        yield();
+        auto currentPlayground = cast<CSmArenaClient>(app.CurrentPlayground);
+        if (currentPlayground is null or currentPlayground.GameTerminals.Length == 0)
+            continue;
+        auto csmPlayer = cast<CSmPlayer>(currentPlayground.GameTerminals[0].ControlledPlayer);
+        if (csmPlayer is null)
+            continue;
+        auto scriptPlayer = cast<CSmScriptPlayer>(csmPlayer.ScriptAPI);
+        if (scriptPlayer is null) {
+            continue;
+        }
+        auto user = app.UserManagerScript.Users[0];
+        if (user is null)
+            continue;
+        auto trigram = user.Config.User_Trigram;
+        if (trigram == "") {
+            trigram = app.MenuManager.MenuCustom_CurrentManiaApp.LocalUser.Trigram;
+        }
+        g_localDossardText = (!network.IsMultiInternet || !network.IsServer)
+            ? trigram
+            : scriptPlayer.Dossard_Number + trigram
+        ;
+    }
 }
 
 void OnDestroyed() {
-    if (g_DossardHookInfo is null)
-        return;
-    Dev::Unhook(g_DossardHookInfo);
+    if (g_DossardHookInfo !is null)
+        Dev::Unhook(g_DossardHookInfo);
 }
 
 void OnSettingsChanged() {
     g_playerDossard.UpdateSettings();
-}
-
-string EmptyStr(int length) {
-    return RightPad("", length);
-}
-
-CSmScriptPlayer@ GetScriptPlayer() {
-    auto app = cast<CTrackMania>(GetApp());
-    auto currentPlayground = cast<CSmArenaClient>(app.CurrentPlayground);
-    if (currentPlayground is null || currentPlayground.GameTerminals.Length <= 0)
-        return null;
-    auto csmPlayer = cast<CSmPlayer>(currentPlayground.GameTerminals[0].ControlledPlayer);
-    if (csmPlayer is null)
-        return null;
-    return cast<CSmScriptPlayer>(csmPlayer.ScriptAPI);
-}
-
-string GetTrigramFromMenuManager() {
-    auto app = cast<CTrackMania>(GetApp());
-    auto menuManager = cast<CTrackManiaMenus>(app.MenuManager);
-    auto localUser = cast<CTrackManiaPlayerInfo>(menuManager.MenuCustom_CurrentManiaApp.LocalUser);
-    return localUser.Trigram;
-}
-
-string GetUserTrigram() {
-    auto app = cast<CTrackMania>(GetApp());
-    auto userManagerScript = app.UserManagerScript;
-    auto user = userManagerScript.Users[0];
-    if (user is null)
-        return "";
-    auto trigram = user.Config.User_Trigram;
-    if (trigram == "") {
-        trigram = GetTrigramFromMenuManager();
-    }
-    return trigram;
-}
-
-bool isInterfaceHidden() {
-    return Setting_hideInterface && !UI::IsGameUIVisible();
-}
-
-bool IsNotPlaying() {
-    auto app = GetApp();
-    bool isInMenu = app.ActiveMenus.Length > 0;
-    bool noCurrentPlayground = app.CurrentPlayground is null;
-    return isInMenu || noCurrentPlayground;
-}
-
-bool IsPlayerDossard(uint64 ptr) {
-    string playerDossard = IsSinglePlayer()
-        ? Dev::ReadCString(ptr + TRIGRAM_OFFSET, 3)
-        : Dev::ReadCString(ptr + DOSSARD_OFFSET, 5)
-    ;
-    return g_localDossardText == playerDossard;
-}
-
-bool IsSinglePlayer() {
-    auto network = cast<CTrackManiaNetwork>(GetApp().Network);
-    return !network.IsMultiInternet || !network.IsServer;
-}
-
-void PlayerDossardValidation() {
-    while (true) {
-        auto scriptPlayer = GetScriptPlayer();
-        if (scriptPlayer is null) {
-            yield();
-        }
-        g_localDossardText = IsSinglePlayer()
-            ? GetUserTrigram()
-            : scriptPlayer.Dossard_Number + GetUserTrigram()
-        ;
-        sleep(3);
-    }
 }
 
 string RightPad(const string&in text, int length) {
@@ -234,35 +179,20 @@ string RightPad(const string&in text, int length) {
     return text + padding;
 }
 
-void SetupHook() {
-    // This hooks NSceneVehicleVis::ComputeSpeedKmhToDisplay
-    uint64 hookPtr = Dev::FindPattern(HOOK_PATTERN);
-    if (hookPtr == 0) {
-        error("Failed to find pattern");
+void UpdateDossard(uint64 rdx) {  // rdx = CSceneVehicleVisState
+    auto App = cast<CTrackMania>(GetApp());
+    if (!Setting_isEnabled || App.ActiveMenus.Length > 0 || App.CurrentPlayground is null)
         return;
-    }
-    @g_DossardHookInfo = Dev::Hook(hookPtr, 0, "UpdateDossard", Dev::PushRegisters::SSE);
-}
-
-float ToRGBFloat(const float&in value) {
-    return value * 255.0f;
-}
-
-void UpdateDossard(uint64 rdx) {
-    if (!Setting_isEnabled || IsNotPlaying())
-        return;
-    bool isOpponentDossard = !IsPlayerDossard(rdx);
-    if (isOpponentDossard) {
-        UpdateOpponent(rdx); // rdx = CSceneVehicleVisState
+    auto network = cast<CTrackManiaNetwork>(GetApp().Network);
+    string playerDossard = (!network.IsMultiInternet || !network.IsServer)
+        ? Dev::ReadCString(rdx + TRIGRAM_OFFSET, 3)
+        : Dev::ReadCString(rdx + DOSSARD_OFFSET, 5)
+    ;
+    if (g_localDossardText != playerDossard) {
+        if (Setting_hideOpponents || (Setting_hideOpponentsOnInterface && !UI::IsGameUIVisible())) {
+            Dev::WriteCString(rdx + DOSSARD_OFFSET, "     ");
+        }
         return;
     }
     g_playerDossard.Update(rdx);
-}
-
-void UpdateOpponent(uint64 rdx) {
-    bool hideOpponentInterface = Setting_hideOpponentsOnInterface && !UI::IsGameUIVisible();
-    bool hideOpponentText = Setting_hideOpponents || hideOpponentInterface;
-    if (hideOpponentText) {
-        Dev::WriteCString(rdx + DOSSARD_OFFSET, EmptyStr(5));
-    }
 }
