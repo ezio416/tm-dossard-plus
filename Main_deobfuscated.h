@@ -17,7 +17,7 @@ string g_myDossard;
 void Main() {
     auto ptr = Dev::FindPattern("f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1");
     if (ptr == 0) throw("");
-    @g_hook = Dev::Hook(ptr, 0, "H");
+    @g_hook = Dev::Hook(ptr, 0, "Hook");
     auto App = cast<CTrackMania>(GetApp());
     while (true) {
         yield();
@@ -34,7 +34,7 @@ void Main() {
 void OnDestroyed() {
     if (g_hook !is null) Dev::Unhook(g_hook);
 }
-void H(uint64 rdx) {
+void Hook(uint64 rdx) {
     rdx += O_DOSSARD;
     auto App = cast<CTrackMania>(GetApp());
     if (!Setting_isEnabled || App.CurrentPlayground is null) return;
@@ -42,15 +42,15 @@ void H(uint64 rdx) {
         if (Setting_hideOpponents || Setting_hideOpponentsOnInterface && !UI::IsGameUIVisible()) Dev::WriteCString(rdx, "     ");
         return;
     }
-    W(rdx + 2, 3, Setting_triHidden, Setting_triOverride, Setting_triText);
-    W(rdx, 2, Setting_numHidden, Setting_numOverride, Setting_numText);
+    Write(rdx + 2, 3, Setting_triHidden, Setting_triOverride, Setting_triText);
+    Write(rdx, 2, Setting_numHidden, Setting_numOverride, Setting_numText);
     if (Setting_colorOverride) {
         Dev::Write(rdx + 8, uint8(Setting_color.x * 255));
         Dev::Write(rdx + 9, uint8(Setting_color.y * 255));
         Dev::Write(rdx + 10, uint8(Setting_color.z * 255));
     }
 }
-void W(uint64 ptr, int len, b hide, b custom, string _text) {
+void Write(uint64 ptr, int len, b hide, b custom, string _text) {
     if (hide || Setting_hideInterface && !UI::IsGameUIVisible()) Dev::WriteCString(ptr, Text::Repeat(" ", len));
     else if (custom) Dev::WriteCString(ptr, (_text + Text::Repeat(" ", Math::Max(0, len - _text.Length))).SubStr(0, len));
 }
