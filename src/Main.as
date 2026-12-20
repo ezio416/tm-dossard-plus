@@ -26,7 +26,7 @@ void Main() {
     while (true) {
         yield();
         try {
-            auto trigram = App.UserManagerScript.Users[0].Config.User_Trigram;
+            string trigram = App.UserManagerScript.Users[0].Config.User_Trigram;
             if (trigram == "") trigram = App.MenuManager.MenuCustom_CurrentManiaApp.LocalUser.Trigram;
             g_localDossard = (App.Network.IsMultiInternet ? cast<CSmScriptPlayer>(cast<CSmPlayer>(
                 App.CurrentPlayground.GameTerminals[0].ControlledPlayer).ScriptAPI).Dossard_Number : "") + trigram;
