@@ -1,7 +1,7 @@
 [Setting name="Enabled"]bool sE=true;
 [Setting name="Hide with game UI"]bool sH=false;
 [Setting name="Override color"]bool sCO=false;
-[Setting name="Color"color]vec3 sC(1);
+[Setting name="Color" color]vec3 sC(1);
 [Setting name="Override trigram"]bool sTO=false;
 [Setting name="Trigram text"]string sT="ABC";
 [Setting name="Hide trigram"]bool sTH=false;
