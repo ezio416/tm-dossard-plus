@@ -34,7 +34,7 @@ void Main() {
 void OnDestroyed() {
     if (g_hook !is null) Dev::Unhook(g_hook);
 }
-void H (uint64 rdx) {
+void H(uint64 rdx) {
     rdx += O_DOSSARD;
     auto App = cast<CTrackMania>(GetApp());
     if (!Setting_isEnabled || App.CurrentPlayground is null) return;
