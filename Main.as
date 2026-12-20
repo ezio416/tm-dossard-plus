@@ -1,15 +1,16 @@
-[Setting name="Enabled"]bool sE=true;
-[Setting name="Hide with game UI"]bool sH=false;
-[Setting name="Override color"]bool sCO=false;
+typedef bool b;
+[Setting name="Enabled"]b sE=true;
+[Setting name="Hide with game UI"]b sH=false;
+[Setting name="Override color"]b sCO=false;
 [Setting name="Color" color]vec3 sC(1);
-[Setting name="Override trigram"]bool sTO=false;
+[Setting name="Override trigram"]b sTO=false;
 [Setting name="Trigram text"]string sT="ABC";
-[Setting name="Hide trigram"]bool sTH=false;
-[Setting name="Override number"]bool sNO=false;
+[Setting name="Hide trigram"]b sTH=false;
+[Setting name="Override number"]b sNO=false;
 [Setting name="Number text"]string sN="DE";
-[Setting name="Hide number"]bool sNH=false;
-[Setting name="Hide on other cars"]bool sHO=false;
-[Setting name="Hide on other cars with game UI"]bool sHOI=false;
+[Setting name="Hide number"]b sNH=false;
+[Setting name="Hide on other cars"]b sHO=false;
+[Setting name="Hide on other cars with game UI"]b sHOI=false;
 uint16 O=Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset-12;
 Dev::HookInfo@k;
 string m;
@@ -44,7 +45,7 @@ void H(uint64 rdx){rdx+=O;
         Dev::Write(rdx+10,uint8(sC.z*255));
     }
 }
-void W(uint64 p,int l,bool h,bool c,string _){
+void W(uint64 p,int l,b h,b c,string _){
     if(h||sH&&!UI::IsGameUIVisible())Dev::WriteCString(p,Text::Repeat(" ",l));
     else if(c)Dev::WriteCString(p,(_+Text::Repeat(" ",Math::Max(0,l-_.Length))).SubStr(0,l));
 }
