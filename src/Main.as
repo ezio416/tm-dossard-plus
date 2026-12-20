@@ -15,8 +15,8 @@ Dev::HookInfo@k;
 string m;
 void Main(){
     uint64 p=Dev::FindPattern("f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1");
-    if(p==0){error("bad pattern");return;}
-    @k=Dev::Hook(p,0,"Hook",Dev::PushRegisters::SSE);
+    if(p==0){error("bad");return;}
+    @k=Dev::Hook(p,0,"H",Dev::PushRegisters::SSE);
     auto a=cast<CTrackMania>(GetApp());
     while(true){
         yield();
@@ -29,22 +29,22 @@ void Main(){
     }
 }
 void OnDestroyed(){if(k!is null)Dev::Unhook(k);}
-void Hook(uint64 rdx) {
+void H(uint64 rdx) {
     auto a=cast<CTrackMania>(GetApp());
     if(!Setting_isEnabled||a.CurrentPlayground is null)return;
     if(m!=(a.Network.IsMultiInternet?Dev::ReadCString(rdx+O,5):Dev::ReadCString(rdx+O+2,3))){
         if(Setting_hideOpponents||Setting_hideOpponentsOnInterface&&!UI::IsGameUIVisible())Dev::WriteCString(rdx+O,"     ");
         return;
     }
-    Write(rdx+O+2,3,Setting_triHidden,Setting_triOverride,Setting_triText);
-    Write(rdx+O,2,Setting_numHidden,Setting_numOverride,Setting_numText);
+    W(rdx+O+2,3,Setting_triHidden,Setting_triOverride,Setting_triText);
+    W(rdx+O,2,Setting_numHidden,Setting_numOverride,Setting_numText);
     if (Setting_colorOverride) {
         Dev::Write(rdx+O+8,uint8(Setting_color.x*255));
         Dev::Write(rdx+O+9,uint8(Setting_color.y*255));
         Dev::Write(rdx+O+10,uint8(Setting_color.z*255));
     }
 }
-void Write(uint64 p,int l,bool h,bool c,string _){
+void W(uint64 p,int l,bool h,bool c,string _){
     if(h||Setting_hideInterface&&!UI::IsGameUIVisible())Dev::WriteCString(p,Text::Repeat(" ",l));
     else if(c)Dev::WriteCString(p,(_+Text::Repeat(" ",Math::Max(0,l-_.Length))).SubStr(0,l));
 }
