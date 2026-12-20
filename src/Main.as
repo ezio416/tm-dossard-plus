@@ -1,7 +1,6 @@
-const uint64 DOSSARD_OFFSET = Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset - 0xc;  // The numbers
-const uint64 TRIGRAM_OFFSET = DOSSARD_OFFSET + 0x2;  // The letters
-const uint64 COLOR_OFFSET   = DOSSARD_OFFSET + 0x8;
-const string HOOK_PATTERN   = "f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1";  // NSceneVehicleVis::ComputeSpeedKmhToDisplay
+const uint64 O_NUM = Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset - 0xc;
+const uint64 O_TRI = O_NUM + 0x2;
+const uint64 O_COL = O_NUM + 0x8;
 
 [Setting category="General" name="IsEnabled"]
 bool Setting_isEnabled = true;
@@ -10,7 +9,7 @@ bool Setting_isEnabled = true;
 bool Setting_colorOverride = false;
 
 [Setting category="General" name="Color" color]
-vec3 Setting_color = vec3(1.0f);
+vec3 Setting_color(1.0f);
 
 [Setting category="General" name="Hide text if interface is hidden"]
 bool Setting_hideInterface = false;
@@ -39,7 +38,7 @@ bool Setting_hideOpponents = false;
 [Setting category="Opponents" name="Hide text if interface is hidden"]
 bool Setting_hideOpponentsOnInterface = false;
 
-Dev::HookInfo@ g_DossardHookInfo;
+Dev::HookInfo@ g_hook;
 string         g_localDossardText;
 TextVis        numberVis(2);
 TextVis        trigramVis(3);
@@ -51,22 +50,15 @@ class TextVis {
     bool doOverride;
 
     TextVis(int length) {
-        text = "";
         this.m_length = length;
-    }
-
-    void UpdateValues(const string&in text, bool hide, bool overrideText) {
-        this.text = text;
-        this.hide = hide;
-        this.doOverride = overrideText;
     }
 
     void Update(uint64 textPtr) {
         if (this.hide || Setting_hideInterface && !UI::IsGameUIVisible()) {
-            Dev::WriteCString(textPtr, RightPad("", m_length));
+            Dev::WriteCString(textPtr, Text::Repeat(" ", m_length));
         } else if (this.doOverride) {
             if (text.Length < m_length) {
-                Dev::WriteCString(textPtr, RightPad(text, m_length - text.Length));
+                Dev::WriteCString(textPtr, text + Text::Repeat(" ", m_length - text.Length));
             } else if (text.Length > m_length) {
                 Dev::WriteCString(textPtr, text.SubStr(0, m_length));
             } else {
@@ -77,57 +69,52 @@ class TextVis {
 }
 
 void Main() {
-    uint64 hookPtr = Dev::FindPattern(HOOK_PATTERN);
+    uint64 hookPtr = Dev::FindPattern("f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1");
     if (hookPtr == 0x0) {
         error("Failed to find pattern");
         return;
     }
-    @g_DossardHookInfo = Dev::Hook(hookPtr, 0x0, "UpdateDossard", Dev::PushRegisters::SSE);
+    @g_hook = Dev::Hook(hookPtr, 0x0, "UpdateDossard", Dev::PushRegisters::SSE);
     OnSettingsChanged();
-    auto app = cast<CTrackMania>(GetApp());
-    auto network = cast<CTrackManiaNetwork>(app.Network);
+    auto App = cast<CTrackMania>(GetApp());
+    auto Network = cast<CTrackManiaNetwork>(App.Network);
     while (true) {
         yield();
-        auto currentPlayground = cast<CSmArenaClient>(app.CurrentPlayground);
-        if (currentPlayground is null or currentPlayground.GameTerminals.Length == 0)
+        auto Playground = cast<CSmArenaClient>(App.CurrentPlayground);
+        if (Playground is null or Playground.GameTerminals.Length == 0)
             continue;
-        auto csmPlayer = cast<CSmPlayer>(currentPlayground.GameTerminals[0].ControlledPlayer);
-        if (csmPlayer is null)
+        auto Player = cast<CSmPlayer>(Playground.GameTerminals[0].ControlledPlayer);
+        if (Player is null)
             continue;
-        auto scriptPlayer = cast<CSmScriptPlayer>(csmPlayer.ScriptAPI);
-        if (scriptPlayer is null) {
+        auto ScriptPlayer = cast<CSmScriptPlayer>(Player.ScriptAPI);
+        if (ScriptPlayer is null) {
             continue;
         }
-        auto user = app.UserManagerScript.Users[0];
-        if (user is null)
+        if (App.UserManagerScript.Users[0] is null)
             continue;
-        auto trigram = user.Config.User_Trigram;
+        auto trigram = App.UserManagerScript.Users[0].Config.User_Trigram;
         if (trigram == "") {
-            trigram = app.MenuManager.MenuCustom_CurrentManiaApp.LocalUser.Trigram;
+            trigram = App.MenuManager.MenuCustom_CurrentManiaApp.LocalUser.Trigram;
         }
-        g_localDossardText = (!network.IsMultiInternet || !network.IsServer)
+        g_localDossardText = (!Network.IsMultiInternet || !Network.IsServer)
             ? trigram
-            : scriptPlayer.Dossard_Number + trigram
+            : ScriptPlayer.Dossard_Number + trigram
         ;
     }
 }
 
 void OnDestroyed() {
-    if (g_DossardHookInfo !is null)
-        Dev::Unhook(g_DossardHookInfo);
+    if (g_hook !is null)
+        Dev::Unhook(g_hook);
 }
 
 void OnSettingsChanged() {
-    trigramVis.UpdateValues(Setting_triText, Setting_triHidden, Setting_triOverride);
-    numberVis.UpdateValues(Setting_numText, Setting_numHidden, Setting_numOverride);
-}
-
-string RightPad(const string&in text, int length) {
-    string padding = "";
-    for (int i = 0; i < length; i++) {
-        padding += " ";
-    }
-    return text + padding;
+    trigramVis.text = Setting_triText;
+    trigramVis.hide = Setting_triHidden;
+    trigramVis.doOverride = Setting_triOverride;
+    numberVis.text = Setting_numText;
+    numberVis.hide = Setting_numHidden;
+    numberVis.doOverride = Setting_numOverride;
 }
 
 void UpdateDossard(uint64 rdx) {  // rdx = CSceneVehicleVisState
@@ -135,20 +122,20 @@ void UpdateDossard(uint64 rdx) {  // rdx = CSceneVehicleVisState
     if (!Setting_isEnabled || App.ActiveMenus.Length > 0 || App.CurrentPlayground is null)
         return;
     string playerDossard = (!App.Network.IsMultiInternet || !App.Network.IsServer)
-        ? Dev::ReadCString(rdx + TRIGRAM_OFFSET, 3)
-        : Dev::ReadCString(rdx + DOSSARD_OFFSET, 5)
+        ? Dev::ReadCString(rdx + O_TRI, 3)
+        : Dev::ReadCString(rdx + O_NUM, 5)
     ;
     if (g_localDossardText != playerDossard) {
         if (Setting_hideOpponents || (Setting_hideOpponentsOnInterface && !UI::IsGameUIVisible())) {
-            Dev::WriteCString(rdx + DOSSARD_OFFSET, "     ");
+            Dev::WriteCString(rdx + O_NUM, "     ");
         }
         return;
     }
-    trigramVis.Update(rdx + TRIGRAM_OFFSET);
-    numberVis.Update(rdx + DOSSARD_OFFSET);
+    trigramVis.Update(rdx + O_TRI);
+    numberVis.Update(rdx + O_NUM);
     if (Setting_colorOverride) {
-        Dev::Write(rdx + COLOR_OFFSET, uint8(Setting_color.x * 255.0f));
-        Dev::Write(rdx + COLOR_OFFSET + 0x1, uint8(Setting_color.y * 255.0f));
-        Dev::Write(rdx + COLOR_OFFSET + 0x2, uint8(Setting_color.z * 255.0f));
+        Dev::Write(rdx + O_COL, uint8(Setting_color.x * 255.0f));
+        Dev::Write(rdx + O_COL + 0x1, uint8(Setting_color.y * 255.0f));
+        Dev::Write(rdx + O_COL + 0x2, uint8(Setting_color.z * 255.0f));
     }
 }
