@@ -1,6 +1,4 @@
-const uint64 O_NUM = Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset - 0xc;
-const uint64 O_TRI = O_NUM + 0x2;
-const uint64 O_COL = O_NUM + 0x8;
+uint64 O = Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset - 0xc;
 [Setting name="Enabled"] bool Setting_isEnabled = true;
 [Setting name="Hide with game UI"] bool Setting_hideInterface = false;
 [Setting name="Override color"] bool Setting_colorOverride = false;
@@ -13,40 +11,40 @@ const uint64 O_COL = O_NUM + 0x8;
 [Setting name="Hide number"] bool Setting_numHidden = false;
 [Setting name="Hide on other cars"] bool Setting_hideOpponents = false;
 [Setting name="Hide on other cars with game UI"] bool Setting_hideOpponentsOnInterface = false;
-Dev::HookInfo@ g_hook;
-string g_localDossard;
+Dev::HookInfo@ hook;
+string me;
 void Main() {
-    uint64 ptr = Dev::FindPattern("f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1");
-    if (ptr == 0x0) { error("bad pattern"); return; }
-    @g_hook = Dev::Hook(ptr, 0x0, "Hook", Dev::PushRegisters::SSE);
+    uint64 p = Dev::FindPattern("f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1");
+    if (p == 0x0) { error("bad pattern"); return; }
+    @hook = Dev::Hook(p, 0, "Hook", Dev::PushRegisters::SSE);
     auto App = cast<CTrackMania>(GetApp());
     while (true) {
         yield();
         try {
-            string trigram = App.UserManagerScript.Users[0].Config.User_Trigram;
-            if (trigram == "") trigram = App.MenuManager.MenuCustom_CurrentManiaApp.LocalUser.Trigram;
-            g_localDossard = (App.Network.IsMultiInternet ? cast<CSmScriptPlayer>(cast<CSmPlayer>(
-                App.CurrentPlayground.GameTerminals[0].ControlledPlayer).ScriptAPI).Dossard_Number : "") + trigram;
+            string tri = App.UserManagerScript.Users[0].Config.User_Trigram;
+            if (tri == "") tri = App.MenuManager.MenuCustom_CurrentManiaApp.LocalUser.Trigram;
+            me = (App.Network.IsMultiInternet ? cast<CSmScriptPlayer>(cast<CSmPlayer>(
+                App.CurrentPlayground.GameTerminals[0].ControlledPlayer).ScriptAPI).Dossard_Number : "") + tri;
         } catch {}
     }
 }
-void OnDestroyed() { if (g_hook !is null) Dev::Unhook(g_hook); }
+void OnDestroyed() { if (hook !is null) Dev::Unhook(hook); }
 void Hook(uint64 rdx) {
     auto App = cast<CTrackMania>(GetApp());
     if (!Setting_isEnabled || App.CurrentPlayground is null) return;
-    if (g_localDossard != (App.Network.IsMultiInternet ? Dev::ReadCString(rdx + O_NUM, 5) : Dev::ReadCString(rdx + O_TRI, 3))) {
-        if (Setting_hideOpponents || (Setting_hideOpponentsOnInterface && !UI::IsGameUIVisible())) Dev::WriteCString(rdx + O_NUM, "     ");
+    if (me != (App.Network.IsMultiInternet ? Dev::ReadCString(rdx + O, 5) : Dev::ReadCString(rdx + O+2, 3))) {
+        if (Setting_hideOpponents || Setting_hideOpponentsOnInterface && !UI::IsGameUIVisible()) Dev::WriteCString(rdx + O, "     ");
         return;
     }
-    Write(rdx + O_TRI, 3, Setting_triHidden, Setting_triOverride, Setting_triText);
-    Write(rdx + O_NUM, 2, Setting_numHidden, Setting_numOverride, Setting_numText);
+    Write(rdx + O+2, 3, Setting_triHidden, Setting_triOverride, Setting_triText);
+    Write(rdx + O, 2, Setting_numHidden, Setting_numOverride, Setting_numText);
     if (Setting_colorOverride) {
-        Dev::Write(rdx + O_COL, uint8(Setting_color.x * 255.0f));
-        Dev::Write(rdx + O_COL + 0x1, uint8(Setting_color.y * 255.0f));
-        Dev::Write(rdx + O_COL + 0x2, uint8(Setting_color.z * 255.0f));
+        Dev::Write(rdx + O+8, uint8(Setting_color.x * 255));
+        Dev::Write(rdx + O+8 + 1, uint8(Setting_color.y * 255));
+        Dev::Write(rdx + O+8 + 2, uint8(Setting_color.z * 255));
     }
 }
-void Write(uint64 ptr, int len, bool hide, bool useText, const string&in text) {
-    if (hide || Setting_hideInterface && !UI::IsGameUIVisible()) Dev::WriteCString(ptr, Text::Repeat(" ", len));
-    else if (useText) Dev::WriteCString(ptr, (text + Text::Repeat(" ", Math::Max(0, len - text.Length))).SubStr(0, len));
+void Write(uint64 p, int len, bool hide, bool custom, string _text) {
+    if (hide || Setting_hideInterface && !UI::IsGameUIVisible()) Dev::WriteCString(p, Text::Repeat(" ", len));
+    else if (custom) Dev::WriteCString(p, (_text + Text::Repeat(" ", Math::Max(0, len - _text.Length))).SubStr(0, len));
 }
