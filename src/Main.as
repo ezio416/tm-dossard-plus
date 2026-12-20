@@ -1,16 +1,16 @@
-uint64 O=Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset-12;
-[Setting name="Enabled"]bool Setting_isEnabled = true;
-[Setting name="Hide with game UI"]bool Setting_hideInterface=false;
-[Setting name="Override color"]bool Setting_colorOverride=false;
-[Setting name="Color" color]vec3 Setting_color(1);
-[Setting name="Override trigram"]bool Setting_triOverride=false;
-[Setting name="Trigram text"]string Setting_triText="ABC";
-[Setting name="Hide trigram"]bool Setting_triHidden=false;
-[Setting name="Override number"]bool Setting_numOverride=false;
-[Setting name="Number text"]string Setting_numText="DE";
-[Setting name="Hide number"]bool Setting_numHidden=false;
-[Setting name="Hide on other cars"]bool Setting_hideOpponents=false;
-[Setting name="Hide on other cars with game UI"]bool Setting_hideOpponentsOnInterface=false;
+uint16 O=Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset-12;
+[Setting name="Enabled"]bool sE=true;
+[Setting name="Hide with game UI"]bool sH=false;
+[Setting name="Override color"]bool sCO=false;
+[Setting name="Color" color]vec3 sC(1);
+[Setting name="Override trigram"]bool sTO=false;
+[Setting name="Trigram text"]string sT="ABC";
+[Setting name="Hide trigram"]bool sTH=false;
+[Setting name="Override number"]bool sNO=false;
+[Setting name="Number text"]string sN="DE";
+[Setting name="Hide number"]bool sNH=false;
+[Setting name="Hide on other cars"]bool sHO=false;
+[Setting name="Hide on other cars with game UI"]bool sHOI=false;
 Dev::HookInfo@k;
 string m;
 void Main(){
@@ -31,20 +31,20 @@ void Main(){
 void OnDestroyed(){if(k!is null)Dev::Unhook(k);}
 void H(uint64 rdx) {
     auto a=cast<CTrackMania>(GetApp());
-    if(!Setting_isEnabled||a.CurrentPlayground is null)return;
+    if(!sE||a.CurrentPlayground is null)return;
     if(m!=(a.Network.IsMultiInternet?Dev::ReadCString(rdx+O,5):Dev::ReadCString(rdx+O+2,3))){
-        if(Setting_hideOpponents||Setting_hideOpponentsOnInterface&&!UI::IsGameUIVisible())Dev::WriteCString(rdx+O,"     ");
+        if(sHO||sHOI&&!UI::IsGameUIVisible())Dev::WriteCString(rdx+O,"     ");
         return;
     }
-    W(rdx+O+2,3,Setting_triHidden,Setting_triOverride,Setting_triText);
-    W(rdx+O,2,Setting_numHidden,Setting_numOverride,Setting_numText);
-    if (Setting_colorOverride) {
-        Dev::Write(rdx+O+8,uint8(Setting_color.x*255));
-        Dev::Write(rdx+O+9,uint8(Setting_color.y*255));
-        Dev::Write(rdx+O+10,uint8(Setting_color.z*255));
+    W(rdx+O+2,3,sTH,sTO,sT);
+    W(rdx+O,2,sNH,sNO,sN);
+    if (sCO) {
+        Dev::Write(rdx+O+8,uint8(sC.x*255));
+        Dev::Write(rdx+O+9,uint8(sC.y*255));
+        Dev::Write(rdx+O+10,uint8(sC.z*255));
     }
 }
 void W(uint64 p,int l,bool h,bool c,string _){
-    if(h||Setting_hideInterface&&!UI::IsGameUIVisible())Dev::WriteCString(p,Text::Repeat(" ",l));
+    if(h||sH&&!UI::IsGameUIVisible())Dev::WriteCString(p,Text::Repeat(" ",l));
     else if(c)Dev::WriteCString(p,(_+Text::Repeat(" ",Math::Max(0,l-_.Length))).SubStr(0,l));
 }
