@@ -1,4 +1,3 @@
-uint16 O=Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset-12;
 [Setting name="Enabled"]bool sE=true;
 [Setting name="Hide with game UI"]bool sH=false;
 [Setting name="Override color"]bool sCO=false;
@@ -11,6 +10,7 @@ uint16 O=Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Of
 [Setting name="Hide number"]bool sNH=false;
 [Setting name="Hide on other cars"]bool sHO=false;
 [Setting name="Hide on other cars with game UI"]bool sHOI=false;
+uint16 O=Reflection::GetType("CSceneVehicleVisState").GetMember("GroundDist").Offset-12;
 Dev::HookInfo@k;
 string m;
 void Main(){
