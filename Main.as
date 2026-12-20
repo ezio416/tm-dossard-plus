@@ -15,7 +15,7 @@ Dev::HookInfo@k;
 string m;
 void Main(){
     auto p=Dev::FindPattern("f3 0f 10 52 ?? 4c 8b da f3 0f 59 15 ?? ?? ?? ?? 4c 8b d1");
-    if(p==0){error("bad");return;}
+    if(p==0){throw("");}
     @k=Dev::Hook(p,0,"H");
     auto a=cast<CTrackMania>(GetApp());
     while(true){
